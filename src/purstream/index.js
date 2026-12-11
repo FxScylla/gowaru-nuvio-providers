@@ -4,29 +4,27 @@ const SITE = "https://purstream.eat";
 // ⚠️ REMPLACE PAR TA CLÉ API TMDB ICI
 const TMDB_API_KEY = "178dcc27f86bbec820533ed654e8ad24"; 
 
-// Fonction pour nettoyer les titres et comparer (enlève les articles, la ponctuation, etc.)
+// Fonction pour nettoyer les titres
 function cleanTitle(str) {
   return String(str || "")
     .toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Enlève les accents
-    .replace(/^(the|le|la|les|un|une|l')\s+/i, "") // Enlève les articles au début
-    .replace(/[^a-z0-9]/g, ""); // Enlève tout le reste
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") 
+    .replace(/^(the|le|la|les|un|une|l')\s+/i, "") 
+    .replace(/[^a-z0-9]/g, ""); 
 }
 
 async function getStreams(tmdbId, mediaType) {
   let logs = [];
 
-  // 1. Récupérer le titre via TMDB avec ta clé
+  // 1. Récupérer le titre via TMDB
   let title = null;
   try {
     const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
     const res = await fetch(url);
     const json = await res.json();
     title = json.title || json.name || json.original_title || json.original_name;
-    logs.push(`Titre TMDB: ${title}`);
   } catch (e) {
-    logs.push(`TMDB_ERR`);
-    return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "Diag", quality: "auto", isDirect: true }];
+    return [];
   }
 
   if (!title) return [];
@@ -38,40 +36,48 @@ async function getStreams(tmdbId, mediaType) {
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
     const json = await res.json();
     
-    // On ne prend QUE le bon type (movie ou series)
     const key = mediaType === "tv" ? "series" : "movies";
     const items = json.data?.items?.[key]?.items || [];
     
     const cleanSearchTitle = cleanTitle(title);
     
-    // On cherche le résultat qui correspond EXACTEMENT au titre
-    const exactMatch = items.find(item => {
-      const itemTitle = cleanTitle(item.title || item.name);
-      return itemTitle === cleanSearchTitle;
-    });
+    // On cherche d'abord une correspondance EXACTE
+    let bestMatch = items.find(item => cleanTitle(item.title || item.name) === cleanSearchTitle);
     
-    if (exactMatch) {
-      mediaId = exactMatch.id;
-      logs.push(`Trouvé exact: ${exactMatch.title}`);
-    } else if (items.length > 0) {
-      // Si pas de match exact, on ne prend PAS le premier au hasard.
-      // On vérifie si le titre cherché est contenu dans le titre du résultat
-      const partialMatch = items.find(item => {
+    // Si pas de correspondance exacte, on cherche si le titre est contenu dedans
+    if (!bestMatch) {
+      bestMatch = items.find(item => {
         const itemTitle = cleanTitle(item.title || item.name);
         return itemTitle.includes(cleanSearchTitle) || cleanSearchTitle.includes(itemTitle);
       });
-      
-      if (partialMatch) {
-         mediaId = partialMatch.id;
-         logs.push(`Trouvé partiel: ${partialMatch.title}`);
+    }
+    
+    // Si toujours rien, on prend le premier SEULEMENT si son titre commence par notre recherche
+    // (ça évite de prendre "Silo" quand on cherche "Matrix")
+    if (!bestMatch && items.length > 0) {
+      const firstItemTitle = cleanTitle(items[0].title || items[0].name);
+      if (firstItemTitle.startsWith(cleanSearchTitle.substring(0, 4))) {
+        bestMatch = items[0];
       }
     }
+    
+    if (bestMatch) {
+      mediaId = bestMatch.id;
+      logs.push(`Trouvé: ${bestMatch.title || bestMatch.name}`);
+    }
   } catch (e) {
-    logs.push(`SEARCH_ERR`);
+    // Erreur silencieuse
   }
 
+  // Si on n'a rien trouvé du tout
   if (!mediaId) {
-    return [{ url: "https://example.com/err.m3u8", title: `Rien trouvé pour "${title}" | ${logs.join(" | ")}`, name: "Diag", quality: "auto", isDirect: true }];
+    return [{ 
+      url: "https://example.com/err.m3u8", 
+      title: `Rien trouvé pour "${title}" sur PurStream`, 
+      name: "Diagnostic", 
+      quality: "auto", 
+      isDirect: true 
+    }];
   }
 
   // 3. Récupérer les flux
@@ -82,7 +88,13 @@ async function getStreams(tmdbId, mediaType) {
     const sources = json.data?.items?.sources || [];
     
     if (sources.length === 0) {
-       return [{ url: "https://example.com/err.m3u8", title: `Flux vide pour ID ${mediaId} | ${logs.join(" | ")}`, name: "Diag", quality: "auto", isDirect: true }];
+       return [{ 
+         url: "https://example.com/err.m3u8", 
+         title: `Fiche trouvée (${logs.join(", ")}) mais 0 flux disponible`, 
+         name: "Diagnostic", 
+         quality: "auto", 
+         isDirect: true 
+       }];
     }
 
     return sources.map(source => ({
