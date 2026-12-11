@@ -1,6 +1,6 @@
 /**
  * purstream - Built from src/purstream/
- * Generated: 2026-12-11T18:48:00.617880594Z
+ * Generated: 2026-12-11T19:04:05.935845907Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -33,77 +33,70 @@ var __provider = (() => {
     "src/purstream/index.js"(exports, module) {
       var API_BASE = "https://api.purstream.eat/api/v1";
       var SITE = "https://purstream.eat";
-      var TMDB_API_KEY = "439c478a771f35c5ea0e6d5598d7b60b";
-      function getTitleFromTmdb(tmdbId, mediaType) {
+      var TMDB_API_KEY = "178dcc27f86bbec820533ed654e8ad24";
+      function getStreams(tmdbId, mediaType) {
         return __async(this, null, function* () {
+          var _a, _b, _c, _d, _e;
+          let logs = [];
+          let title = null;
           try {
             const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
             const res = yield fetch(url);
             const json = yield res.json();
-            return json.title || json.name || json.original_title || json.original_name;
+            title = json.title || json.name || json.original_title || json.original_name;
+            logs.push(`TMDB=${res.status} (Titre: ${title})`);
           } catch (e) {
-            return null;
+            logs.push(`TMDB_ERR=${String(e).slice(0, 30)}`);
           }
-        });
-      }
-      function searchPurstream(query, mediaType) {
-        return __async(this, null, function* () {
-          var _a, _b, _c;
+          if (!title) {
+            return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "PurStream Diag", quality: "auto", isDirect: true }];
+          }
+          let mediaId = null;
           try {
-            const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
-            const res = yield fetch(url, {
-              headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
-            });
+            const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(title)}`;
+            const res = yield fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
             const json = yield res.json();
             const key = mediaType === "tv" ? "series" : "movies";
             const items = ((_c = (_b = (_a = json.data) == null ? void 0 : _a.items) == null ? void 0 : _b[key]) == null ? void 0 : _c.items) || [];
-            const target = query.toLowerCase().replace(/[^a-z0-9]/g, "");
+            const target = title.toLowerCase().replace(/[^a-z0-9]/g, "");
             const exactMatch = items.find((item) => {
               const itemTitle = (item.title || item.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
               return itemTitle === target;
             });
             const bestMatch = exactMatch || items[0];
             if (bestMatch) {
-              return bestMatch.id;
+              mediaId = bestMatch.id;
+              logs.push(`SEARCH OK (ID: ${mediaId}, Titre: ${bestMatch.title || bestMatch.name})`);
+            } else {
+              logs.push(`SEARCH=0 items`);
             }
           } catch (e) {
-            console.log("Erreur search:", e);
+            logs.push(`SEARCH_ERR=${String(e).slice(0, 30)}`);
           }
-          return null;
-        });
-      }
-      function getStreamUrl(mediaId) {
-        return __async(this, null, function* () {
-          var _a, _b;
+          if (!mediaId) {
+            return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "PurStream Diag", quality: "auto", isDirect: true }];
+          }
           try {
             const url = `${API_BASE}/stream/${mediaId}`;
-            const res = yield fetch(url, {
-              headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
-            });
+            const res = yield fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
             const json = yield res.json();
-            return ((_b = (_a = json.data) == null ? void 0 : _a.items) == null ? void 0 : _b.sources) || [];
+            const sources = ((_e = (_d = json.data) == null ? void 0 : _d.items) == null ? void 0 : _e.sources) || [];
+            logs.push(`STREAM OK (${sources.length} sources)`);
+            if (sources.length > 0) {
+              return sources.map((source) => ({
+                url: source.stream_url,
+                title: source.source_name || "PurStream",
+                // On affiche le vrai nom pour que tu voies le flux
+                quality: source.source_name.includes("1080") ? "1080p" : "auto",
+                name: "PurStream",
+                isDirect: true,
+                headers: { "Referer": SITE + "/", "Origin": SITE }
+              }));
+            }
           } catch (e) {
-            console.log("Erreur stream:", e);
+            logs.push(`STREAM_ERR=${String(e).slice(0, 30)}`);
           }
-          return [];
-        });
-      }
-      function getStreams(tmdbId, mediaType, season, episode) {
-        return __async(this, null, function* () {
-          const title = yield getTitleFromTmdb(tmdbId, mediaType);
-          if (!title) return [];
-          const mediaId = yield searchPurstream(title, mediaType);
-          if (!mediaId) return [];
-          const sources = yield getStreamUrl(mediaId);
-          return sources.map((source) => ({
-            url: source.stream_url,
-            title: source.source_name || "PurStream",
-            quality: source.source_name.includes("1080") ? "1080p" : "auto",
-            language: "fr",
-            name: "PurStream",
-            isDirect: true,
-            headers: { "Referer": SITE + "/", "Origin": SITE }
-          }));
+          return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "PurStream Diag", quality: "auto", isDirect: true }];
         });
       }
       module.exports = { getStreams };
