@@ -1,89 +1,83 @@
 const API_BASE = "https://api.purstream.eat/api/v1";
 const SITE = "https://purstream.eat";
+const TMDB_API_KEY = "439c478a771f35c5ea0e6d5598d7b60b"; // Clé publique souvent utilisée
 
-const HEADERS = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "Accept": "application/json, text/plain, */*",
-  "Origin": SITE,
-  "Referer": SITE + "/",
-};
-
-// 1. Recherche du film/série via l'API
-async function searchMedia(query, mediaType) {
+async function getTitleFromTmdb(tmdbId, mediaType) {
   try {
-    // On utilise l'endpoint de recherche que tu as trouvé
-    const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
-    const res = await fetch(url, { headers: HEADERS });
+    const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
+    const res = await fetch(url);
     const json = await res.json();
+    // On prend le titre français, sinon le titre original
+    return json.title || json.name || json.original_title || json.original_name;
+  } catch (e) {
+    return null;
+  }
+}
 
-    // L'API renvoie une liste d'items. On prend le premier qui correspond au type (movie/tv)
-    if (json.data && json.data.items && json.data.items.length > 0) {
-      // On filtre pour trouver le bon type si possible
-      const item = json.data.items.find(i => 
-        (mediaType === 'movie' && i.type === 'movie') || 
-        (mediaType === 'tv' && i.type === 'tv')
-      ) || json.data.items[0]; 
-      
-      return item; // Retourne l'objet contenant l'ID
+async function searchPurstream(query, mediaType) {
+  try {
+    // L'API de recherche attend le paramètre 'q'
+    const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0",
+        "Accept": "application/json"
+      }
+    });
+    const json = await res.json();
+    
+    if (json.data && json.data.items) {
+      // On cherche le premier résultat qui correspond au type (movie ou tv)
+      const item = json.data.items.find(i => i.type === mediaType) || json.data.items[0];
+      return item;
     }
   } catch (e) {
-    console.log("Erreur recherche:", e);
+    console.log("Erreur search:", e);
   }
   return null;
 }
 
-// 2. Récupération du flux vidéo via l'ID
 async function getStreamUrl(mediaId) {
   try {
     const url = `${API_BASE}/stream/${mediaId}`;
-    const res = await fetch(url, { headers: HEADERS });
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0",
+        "Accept": "application/json"
+      }
+    });
     const json = await res.json();
-
     if (json.data && json.data.items && json.data.items.sources) {
       return json.data.items.sources;
     }
   } catch (e) {
-    console.log("Erreur flux:", e);
+    console.log("Erreur stream:", e);
   }
   return [];
 }
 
-// 3. Fonction principale appelée par Nuvio
 async function getStreams(tmdbId, mediaType, season, episode) {
-  // Attention : l'API a besoin d'un titre, pas juste d'un ID TMDB. 
-  // Nuvio fournit souvent le titre via le contexte, mais ici on va devoir le simuler ou utiliser TMDB.
-  // Pour l'exemple, on va supposer que le provider reçoit le titre via un autre moyen, 
-  // ou on utilise un fallback. Idéalement, il faut mapper le TMDB ID au titre.
-  
-  // ⚠️ NOTE IMPORTANTE : 
-  // Pour que ça marche vraiment, il faut le TITRE du film. 
-  // Si ton plugin Nuvio a accès à une API TMDB, utilise-la ici pour récupérer le titre.
-  // En attendant, voici une version qui utilise l'ID TMDB directement comme query (ce qui ne marchera pas toujours)
-  // Ou on peut utiliser le titre passé en paramètre si dispo (Nuvio le fait parfois).
-  
-  // Pour ce test, on va utiliser une astuce : on va chercher par TMDB ID si possible, sinon on ne peut rien faire.
-  // Dis-moi si tu as une variable "title" dans les paramètres de getStreams.
-  
-  // --- VERSION TEMPORAIRE : on utilise le titre "Matrix" pour tester ---
-  // REMPLACE "Matrix" par la vraie récupération du titre depuis l'ID TMDB
-  const query = "Matrix"; 
-  
-  const media = await searchMedia(query, mediaType);
-  if (!media) return [];
+  // 1. Récupérer le titre via TMDB
+  const title = await getTitleFromTmdb(tmdbId, mediaType);
+  if (!title) return [];
 
+  // 2. Chercher sur PurStream
+  const media = await searchPurstream(title, mediaType);
+  if (!media || !media.id) return [];
+
+  // 3. Récupérer les flux
   const sources = await getStreamUrl(media.id);
-  
+
+  // 4. Formater pour Nuvio
   return sources.map(source => ({
     url: source.stream_url,
     title: source.source_name || "PurStream",
-    quality: source.source_name.includes("1080") ? "1080p" : 
-             source.source_name.includes("720") ? "720p" : "auto",
+    quality: source.source_name.includes("1080") ? "1080p" : "auto",
     language: "fr",
     name: "PurStream",
     isDirect: true,
     headers: {
-      "Referer": SITE + "/",
-      "Origin": SITE
+      "Referer": SITE + "/"
     }
   }));
 }
