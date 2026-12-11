@@ -1,6 +1,6 @@
 /**
  * purstream-test - Built from src/purstream-test/
- * Generated: 2026-12-11T18:01:09.120069082Z
+ * Generated: 2026-12-11T18:05:25.497325448Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -31,23 +31,25 @@ var __provider = (() => {
   // src/purstream-test/index.js
   var require_index = __commonJS({
     "src/purstream-test/index.js"(exports, module) {
+      var API_BASE = "https://api.purstream.eat";
       var SITE = "https://purstream.eat";
       function getStreams(tmdbId, mediaType) {
         return __async(this, null, function* () {
           const resultats = [];
           const urlsATester = [
-            { label: "API_SEARCH_1", url: `${SITE}/api/search?q=matrix` },
-            { label: "API_SEARCH_2", url: `${SITE}/api/movies/search?q=matrix` },
-            { label: "API_TMDB", url: `${SITE}/api/tmdb/${tmdbId || 603}?type=${mediaType || "movie"}` },
-            { label: "SEARCH_HTML", url: `${SITE}/search?q=matrix` },
-            { label: "SEARCH_HTML_2", url: `${SITE}/?s=matrix` }
+            { label: "API_CONFIG", url: `${API_BASE}/api/v1/config/informational-message` },
+            { label: "API_SEARCH", url: `${API_BASE}/api/v1/search?q=matrix` },
+            { label: "API_MOVIE", url: `${API_BASE}/api/v1/movie/${tmdbId || 603}` },
+            { label: "API_TMDB", url: `${API_BASE}/api/v1/tmdb/${tmdbId || 603}?type=${mediaType || "movie"}` },
+            { label: "API_ROOT", url: `${API_BASE}/` }
           ];
           for (const item of urlsATester) {
             try {
               const res = yield fetch(item.url, {
                 headers: {
                   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                  "Accept": "application/json, text/html, */*",
+                  "Accept": "application/json, text/plain, */*",
+                  "Origin": SITE,
                   "Referer": SITE + "/"
                 }
               });
@@ -55,19 +57,19 @@ var __provider = (() => {
               let type = "INCONNU";
               if (texte.trim().startsWith("{")) type = "JSON";
               else if (texte.trim().startsWith("<")) type = "HTML";
-              const extrait = texte.slice(0, 150).replace(/\s+/g, " ");
+              const extrait = texte.slice(0, 120).replace(/\s+/g, " ");
               resultats.push({
                 url: `https://example.com/${item.label}.txt`,
                 title: `[${item.label}] CODE=${res.status} | TYPE=${type} | LEN=${texte.length} | DEBUT=${extrait}`,
-                name: "Test PurStream",
+                name: "Test PurStream API",
                 quality: "unknown",
                 isDirect: true
               });
             } catch (e) {
               resultats.push({
                 url: `https://example.com/${item.label}-err.txt`,
-                title: `[${item.label}] ERREUR=${String(e).slice(0, 100)}`,
-                name: "Test PurStream",
+                title: `[${item.label}] ERREUR=${String(e).slice(0, 80)}`,
+                name: "Test PurStream API",
                 quality: "unknown",
                 isDirect: true
               });
