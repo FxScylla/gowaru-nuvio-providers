@@ -1,6 +1,6 @@
 /**
  * french-anime - Built from src/french-anime/
- * Generated: 2026-12-11T18:21:01.354261321Z
+ * Generated: 2026-12-11T18:21:27.694287668Z
  */
 var __provider = (() => {
   var __create = Object.create;
@@ -2298,7 +2298,7 @@ var __provider = (() => {
       MAX_SAFE_FETCH_BODY_BYTES = 1024 * 1024;
       RUNTIME_TRUNCATION_SUFFIX = "\n...[truncated]";
       SILENT_TRUNCATION_MIN_CHARS = 700 * 1024;
-      BUILD_HASH = true ? "0159430c" : "dev";
+      BUILD_HASH = true ? "24b1ce91" : "dev";
       HAS_NATIVE_CRYPTO = typeof crypto !== "undefined" && typeof crypto.subtle !== "undefined" && typeof TextEncoder !== "undefined" && typeof TextDecoder !== "undefined";
       _nodeCrypto = null;
       try {

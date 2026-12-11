@@ -1,6 +1,6 @@
 /**
  * purstream - Built from src/purstream/
- * Generated: 2026-12-11T18:21:01.806261776Z
+ * Generated: 2026-12-11T18:21:28.018287993Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -33,26 +33,36 @@ var __provider = (() => {
     "src/purstream/index.js"(exports, module) {
       var API_BASE = "https://api.purstream.eat/api/v1";
       var SITE = "https://purstream.eat";
-      var HEADERS = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "application/json, text/plain, */*",
-        "Origin": SITE,
-        "Referer": SITE + "/"
-      };
-      function searchMedia(query, mediaType) {
+      var TMDB_API_KEY = "439c478a771f35c5ea0e6d5598d7b60b";
+      function getTitleFromTmdb(tmdbId, mediaType) {
+        return __async(this, null, function* () {
+          try {
+            const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
+            const res = yield fetch(url);
+            const json = yield res.json();
+            return json.title || json.name || json.original_title || json.original_name;
+          } catch (e) {
+            return null;
+          }
+        });
+      }
+      function searchPurstream(query, mediaType) {
         return __async(this, null, function* () {
           try {
             const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
-            const res = yield fetch(url, { headers: HEADERS });
+            const res = yield fetch(url, {
+              headers: {
+                "User-Agent": "Mozilla/5.0",
+                "Accept": "application/json"
+              }
+            });
             const json = yield res.json();
-            if (json.data && json.data.items && json.data.items.length > 0) {
-              const item = json.data.items.find(
-                (i) => mediaType === "movie" && i.type === "movie" || mediaType === "tv" && i.type === "tv"
-              ) || json.data.items[0];
+            if (json.data && json.data.items) {
+              const item = json.data.items.find((i) => i.type === mediaType) || json.data.items[0];
               return item;
             }
           } catch (e) {
-            console.log("Erreur recherche:", e);
+            console.log("Erreur search:", e);
           }
           return null;
         });
@@ -61,33 +71,38 @@ var __provider = (() => {
         return __async(this, null, function* () {
           try {
             const url = `${API_BASE}/stream/${mediaId}`;
-            const res = yield fetch(url, { headers: HEADERS });
+            const res = yield fetch(url, {
+              headers: {
+                "User-Agent": "Mozilla/5.0",
+                "Accept": "application/json"
+              }
+            });
             const json = yield res.json();
             if (json.data && json.data.items && json.data.items.sources) {
               return json.data.items.sources;
             }
           } catch (e) {
-            console.log("Erreur flux:", e);
+            console.log("Erreur stream:", e);
           }
           return [];
         });
       }
       function getStreams(tmdbId, mediaType, season, episode) {
         return __async(this, null, function* () {
-          const query = "Matrix";
-          const media = yield searchMedia(query, mediaType);
-          if (!media) return [];
+          const title = yield getTitleFromTmdb(tmdbId, mediaType);
+          if (!title) return [];
+          const media = yield searchPurstream(title, mediaType);
+          if (!media || !media.id) return [];
           const sources = yield getStreamUrl(media.id);
           return sources.map((source) => ({
             url: source.stream_url,
             title: source.source_name || "PurStream",
-            quality: source.source_name.includes("1080") ? "1080p" : source.source_name.includes("720") ? "720p" : "auto",
+            quality: source.source_name.includes("1080") ? "1080p" : "auto",
             language: "fr",
             name: "PurStream",
             isDirect: true,
             headers: {
-              "Referer": SITE + "/",
-              "Origin": SITE
+              "Referer": SITE + "/"
             }
           }));
         });
