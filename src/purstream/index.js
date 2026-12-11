@@ -4,6 +4,15 @@ const SITE = "https://purstream.eat";
 // ⚠️ REMPLACE PAR TA CLÉ API TMDB ICI
 const TMDB_API_KEY = "178dcc27f86bbec820533ed654e8ad24"; 
 
+// Fonction pour nettoyer les titres et comparer (enlève les articles, la ponctuation, etc.)
+function cleanTitle(str) {
+  return String(str || "")
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Enlève les accents
+    .replace(/^(the|le|la|les|un|une|l')\s+/i, "") // Enlève les articles au début
+    .replace(/[^a-z0-9]/g, ""); // Enlève tout le reste
+}
+
 async function getStreams(tmdbId, mediaType) {
   let logs = [];
 
@@ -14,14 +23,13 @@ async function getStreams(tmdbId, mediaType) {
     const res = await fetch(url);
     const json = await res.json();
     title = json.title || json.name || json.original_title || json.original_name;
-    logs.push(`TMDB=${res.status} (Titre: ${title})`);
+    logs.push(`Titre TMDB: ${title}`);
   } catch (e) {
-    logs.push(`TMDB_ERR=${String(e).slice(0, 30)}`);
+    logs.push(`TMDB_ERR`);
+    return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "Diag", quality: "auto", isDirect: true }];
   }
 
-  if (!title) {
-    return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "PurStream Diag", quality: "auto", isDirect: true }];
-  }
+  if (!title) return [];
 
   // 2. Chercher sur PurStream
   let mediaId = null;
@@ -30,30 +38,40 @@ async function getStreams(tmdbId, mediaType) {
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
     const json = await res.json();
     
+    // On ne prend QUE le bon type (movie ou series)
     const key = mediaType === "tv" ? "series" : "movies";
     const items = json.data?.items?.[key]?.items || [];
     
-    // On filtre pour trouver une correspondance exacte (ou on prend le premier)
-    const target = title.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const cleanSearchTitle = cleanTitle(title);
+    
+    // On cherche le résultat qui correspond EXACTEMENT au titre
     const exactMatch = items.find(item => {
-      const itemTitle = (item.title || item.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      return itemTitle === target;
+      const itemTitle = cleanTitle(item.title || item.name);
+      return itemTitle === cleanSearchTitle;
     });
     
-    const bestMatch = exactMatch || items[0];
-    
-    if (bestMatch) {
-      mediaId = bestMatch.id;
-      logs.push(`SEARCH OK (ID: ${mediaId}, Titre: ${bestMatch.title || bestMatch.name})`);
-    } else {
-      logs.push(`SEARCH=0 items`);
+    if (exactMatch) {
+      mediaId = exactMatch.id;
+      logs.push(`Trouvé exact: ${exactMatch.title}`);
+    } else if (items.length > 0) {
+      // Si pas de match exact, on ne prend PAS le premier au hasard.
+      // On vérifie si le titre cherché est contenu dans le titre du résultat
+      const partialMatch = items.find(item => {
+        const itemTitle = cleanTitle(item.title || item.name);
+        return itemTitle.includes(cleanSearchTitle) || cleanSearchTitle.includes(itemTitle);
+      });
+      
+      if (partialMatch) {
+         mediaId = partialMatch.id;
+         logs.push(`Trouvé partiel: ${partialMatch.title}`);
+      }
     }
   } catch (e) {
-    logs.push(`SEARCH_ERR=${String(e).slice(0, 30)}`);
+    logs.push(`SEARCH_ERR`);
   }
 
   if (!mediaId) {
-    return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "PurStream Diag", quality: "auto", isDirect: true }];
+    return [{ url: "https://example.com/err.m3u8", title: `Rien trouvé pour "${title}" | ${logs.join(" | ")}`, name: "Diag", quality: "auto", isDirect: true }];
   }
 
   // 3. Récupérer les flux
@@ -62,23 +80,22 @@ async function getStreams(tmdbId, mediaType) {
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
     const json = await res.json();
     const sources = json.data?.items?.sources || [];
-    logs.push(`STREAM OK (${sources.length} sources)`);
-
-    if (sources.length > 0) {
-      return sources.map(source => ({
-        url: source.stream_url,
-        title: source.source_name || "PurStream", // On affiche le vrai nom pour que tu voies le flux
-        quality: source.source_name.includes("1080") ? "1080p" : "auto",
-        name: "PurStream",
-        isDirect: true,
-        headers: { "Referer": SITE + "/", "Origin": SITE }
-      }));
+    
+    if (sources.length === 0) {
+       return [{ url: "https://example.com/err.m3u8", title: `Flux vide pour ID ${mediaId} | ${logs.join(" | ")}`, name: "Diag", quality: "auto", isDirect: true }];
     }
-  } catch (e) {
-    logs.push(`STREAM_ERR=${String(e).slice(0, 30)}`);
-  }
 
-  return [{ url: "https://example.com/err.m3u8", title: logs.join(" | "), name: "PurStream Diag", quality: "auto", isDirect: true }];
+    return sources.map(source => ({
+      url: source.stream_url,
+      title: source.source_name || "PurStream",
+      quality: source.source_name.includes("1080") ? "1080p" : "auto",
+      name: "PurStream",
+      isDirect: true,
+      headers: { "Referer": SITE + "/", "Origin": SITE }
+    }));
+  } catch (e) {
+    return [];
+  }
 }
 
 module.exports = { getStreams };
