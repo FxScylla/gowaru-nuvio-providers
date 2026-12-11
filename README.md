@@ -119,7 +119,7 @@ This bundle ships **37 providers** covering the French streaming landscape — a
 ### Project structure
 
 ```text
-gowaru-nuvio-providers/
+scylla-nuvio-providers/
 ├── src/                      # Source code (one folder per provider)
 │   ├── utils/                # Shared logic (resolvers, http, cache, metadata…)
 │   └── <provider>/
