@@ -1,49 +1,76 @@
 const API_BASE = "https://api.purstream.eat/api/v1";
+const SITE = "https://purstream.eat";
+const TMDB_API_KEY = "439c478a771f35c5ea0e6d5598d7b60b";
 
-async function getStreams(tmdbId, mediaType) {
-  const resultats = [];
-
-  // Test 1 : la recherche par mot-clé (ce que ton navigateur fait)
+// 1. Récupérer le titre du film/série via TMDB
+async function getTitleFromTmdb(tmdbId, mediaType) {
   try {
-    const urlSearch = `${API_BASE}/search-bar/search/?q=Matrix`;
-    const res = await fetch(urlSearch, {
+    const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
+    const res = await fetch(url);
+    const json = await res.json();
+    return json.title || json.name || json.original_title || json.original_name;
+  } catch (e) {
+    return null;
+  }
+}
+
+// 2. Chercher sur PurStream
+async function searchPurstream(query, mediaType) {
+  try {
+    const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
     });
-    const text = await res.text();
-    resultats.push({
-      url: "https://example.com/search.txt",
-      title: `[SEARCH] CODE=${res.status} LEN=${text.length} DEBUT=${text.slice(0, 150).replace(/\s+/g, " ")}`,
-      name: "Diag", quality: "unknown", isDirect: true
-    });
-  } catch (e) {
-    resultats.push({
-      url: "https://example.com/search-err.txt",
-      title: `[SEARCH] ERREUR=${String(e).slice(0, 80)}`,
-      name: "Diag", quality: "unknown", isDirect: true
-    });
-  }
+    const json = await res.json();
+    
+    // L'API renvoie soit "movies", soit "series" (ou "tv")
+    const key = mediaType === "tv" ? "series" : "movies";
+    const items = json.data?.[key]?.items;
 
-  // Test 2 : l'appel direct à l'ID (2633) pour voir si ça renvoie le flux
+    if (items && items.length > 0) {
+      // On prend le premier résultat (souvent le plus pertinent)
+      return items[0].id;
+    }
+  } catch (e) {
+    console.log("Erreur search:", e);
+  }
+  return null;
+}
+
+// 3. Récupérer les flux
+async function getStreamUrl(mediaId) {
   try {
-    const urlStream = `${API_BASE}/stream/2633`;
-    const res = await fetch(urlStream, {
+    const url = `${API_BASE}/stream/${mediaId}`;
+    const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
     });
-    const text = await res.text();
-    resultats.push({
-      url: "https://example.com/stream.txt",
-      title: `[STREAM] CODE=${res.status} LEN=${text.length} DEBUT=${text.slice(0, 150).replace(/\s+/g, " ")}`,
-      name: "Diag", quality: "unknown", isDirect: true
-    });
+    const json = await res.json();
+    return json.data?.items?.sources || [];
   } catch (e) {
-    resultats.push({
-      url: "https://example.com/stream-err.txt",
-      title: `[STREAM] ERREUR=${String(e).slice(0, 80)}`,
-      name: "Diag", quality: "unknown", isDirect: true
-    });
+    console.log("Erreur stream:", e);
   }
+  return [];
+}
 
-  return resultats;
+// 4. Fonction principale
+async function getStreams(tmdbId, mediaType, season, episode) {
+  const title = await getTitleFromTmdb(tmdbId, mediaType);
+  if (!title) return [];
+
+  const mediaId = await searchPurstream(title, mediaType);
+  if (!mediaId) return [];
+
+  const sources = await getStreamUrl(mediaId);
+
+  return sources.map(source => ({
+    url: source.stream_url,
+    title: source.source_name || "PurStream",
+    quality: source.source_name.includes("1080") ? "1080p" : "auto",
+    language: "fr",
+    name: "PurStream",
+    isDirect: true,
+    headers: { "Referer": SITE + "/", "Origin": SITE }
+  }));
 }
 
 module.exports = { getStreams };
