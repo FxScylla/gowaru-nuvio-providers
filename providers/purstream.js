@@ -1,6 +1,6 @@
 /**
  * purstream - Built from src/purstream/
- * Generated: 2026-12-11T18:30:21.045821026Z
+ * Generated: 2026-12-11T18:37:15.639235611Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -32,54 +32,72 @@ var __provider = (() => {
   var require_index = __commonJS({
     "src/purstream/index.js"(exports, module) {
       var API_BASE = "https://api.purstream.eat/api/v1";
-      function getStreams(tmdbId, mediaType) {
+      var SITE = "https://purstream.eat";
+      var TMDB_API_KEY = "439c478a771f35c5ea0e6d5598d7b60b";
+      function getTitleFromTmdb(tmdbId, mediaType) {
         return __async(this, null, function* () {
-          const resultats = [];
           try {
-            const urlSearch = `${API_BASE}/search-bar/search/?q=Matrix`;
-            const res = yield fetch(urlSearch, {
+            const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
+            const res = yield fetch(url);
+            const json = yield res.json();
+            return json.title || json.name || json.original_title || json.original_name;
+          } catch (e) {
+            return null;
+          }
+        });
+      }
+      function searchPurstream(query, mediaType) {
+        return __async(this, null, function* () {
+          var _a, _b;
+          try {
+            const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
+            const res = yield fetch(url, {
               headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
             });
-            const text = yield res.text();
-            resultats.push({
-              url: "https://example.com/search.txt",
-              title: `[SEARCH] CODE=${res.status} LEN=${text.length} DEBUT=${text.slice(0, 150).replace(/\s+/g, " ")}`,
-              name: "Diag",
-              quality: "unknown",
-              isDirect: true
-            });
+            const json = yield res.json();
+            const key = mediaType === "tv" ? "series" : "movies";
+            const items = (_b = (_a = json.data) == null ? void 0 : _a[key]) == null ? void 0 : _b.items;
+            if (items && items.length > 0) {
+              return items[0].id;
+            }
           } catch (e) {
-            resultats.push({
-              url: "https://example.com/search-err.txt",
-              title: `[SEARCH] ERREUR=${String(e).slice(0, 80)}`,
-              name: "Diag",
-              quality: "unknown",
-              isDirect: true
-            });
+            console.log("Erreur search:", e);
           }
+          return null;
+        });
+      }
+      function getStreamUrl(mediaId) {
+        return __async(this, null, function* () {
+          var _a, _b;
           try {
-            const urlStream = `${API_BASE}/stream/2633`;
-            const res = yield fetch(urlStream, {
+            const url = `${API_BASE}/stream/${mediaId}`;
+            const res = yield fetch(url, {
               headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
             });
-            const text = yield res.text();
-            resultats.push({
-              url: "https://example.com/stream.txt",
-              title: `[STREAM] CODE=${res.status} LEN=${text.length} DEBUT=${text.slice(0, 150).replace(/\s+/g, " ")}`,
-              name: "Diag",
-              quality: "unknown",
-              isDirect: true
-            });
+            const json = yield res.json();
+            return ((_b = (_a = json.data) == null ? void 0 : _a.items) == null ? void 0 : _b.sources) || [];
           } catch (e) {
-            resultats.push({
-              url: "https://example.com/stream-err.txt",
-              title: `[STREAM] ERREUR=${String(e).slice(0, 80)}`,
-              name: "Diag",
-              quality: "unknown",
-              isDirect: true
-            });
+            console.log("Erreur stream:", e);
           }
-          return resultats;
+          return [];
+        });
+      }
+      function getStreams(tmdbId, mediaType, season, episode) {
+        return __async(this, null, function* () {
+          const title = yield getTitleFromTmdb(tmdbId, mediaType);
+          if (!title) return [];
+          const mediaId = yield searchPurstream(title, mediaType);
+          if (!mediaId) return [];
+          const sources = yield getStreamUrl(mediaId);
+          return sources.map((source) => ({
+            url: source.stream_url,
+            title: source.source_name || "PurStream",
+            quality: source.source_name.includes("1080") ? "1080p" : "auto",
+            language: "fr",
+            name: "PurStream",
+            isDirect: true,
+            headers: { "Referer": SITE + "/", "Origin": SITE }
+          }));
         });
       }
       module.exports = { getStreams };
