@@ -1,6 +1,6 @@
 /**
  * voiranime-homes - Built from src/voiranime-homes/
- * Generated: 2026-12-11T17:50:48.730448693Z
+ * Generated: 2026-12-11T17:54:27.382667353Z
  */
 var __provider = (() => {
   var __create = Object.create;
@@ -14094,7 +14094,7 @@ var __provider = (() => {
       MAX_SAFE_FETCH_BODY_BYTES = 1024 * 1024;
       RUNTIME_TRUNCATION_SUFFIX = "\n...[truncated]";
       SILENT_TRUNCATION_MIN_CHARS = 700 * 1024;
-      BUILD_HASH = true ? "5c79b350" : "dev";
+      BUILD_HASH = true ? "860ceeb9" : "dev";
       HAS_NATIVE_CRYPTO = typeof crypto !== "undefined" && typeof crypto.subtle !== "undefined" && typeof TextEncoder !== "undefined" && typeof TextDecoder !== "undefined";
       _nodeCrypto = null;
       try {

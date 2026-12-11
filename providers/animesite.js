@@ -1,6 +1,6 @@
 /**
  * animesite - Built from src/animesite/
- * Generated: 2026-12-11T17:50:47.391447341Z
+ * Generated: 2026-12-11T17:54:26.348666308Z
  */
 var __provider = (() => {
   var __create = Object.create;
@@ -2613,7 +2613,7 @@ var __provider = (() => {
       MAX_SAFE_FETCH_BODY_BYTES = 1024 * 1024;
       RUNTIME_TRUNCATION_SUFFIX = "\n...[truncated]";
       SILENT_TRUNCATION_MIN_CHARS = 700 * 1024;
-      BUILD_HASH = true ? "5c79b350" : "dev";
+      BUILD_HASH = true ? "860ceeb9" : "dev";
       BUILD_ID = BUILD_HASH;
       HAS_NATIVE_CRYPTO = typeof crypto !== "undefined" && typeof crypto.subtle !== "undefined" && typeof TextEncoder !== "undefined" && typeof TextDecoder !== "undefined";
       _nodeCrypto = null;

@@ -1,6 +1,6 @@
 /**
  * purstream-test - Built from src/purstream-test/
- * Generated: 2026-12-11T17:50:48.483448451Z
+ * Generated: 2026-12-11T17:54:27.184667155Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;

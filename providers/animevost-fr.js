@@ -1,6 +1,6 @@
 /**
  * animevost-fr - Built from src/animevost-fr/
- * Generated: 2026-12-11T17:50:47.512447461Z
+ * Generated: 2026-12-11T17:54:26.43766639Z
  */
 var __provider = (() => {
   var __create = Object.create;
