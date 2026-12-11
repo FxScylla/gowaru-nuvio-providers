@@ -1,6 +1,6 @@
 /**
  * voiranime-one - Built from src/voiranime-one/
- * Generated: 2026-12-11T17:43:15.598995547Z
+ * Generated: 2026-12-11T17:50:48.76744873Z
  */
 var __provider = (() => {
   var __create = Object.create;
