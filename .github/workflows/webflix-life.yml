@@ -6,6 +6,11 @@ name: Webflix life (overlay)
 # bundle providers/webflix.js reconstruit. L'operation ne s'execute qu'une fois
 # (marqueur .webflix-life/APPLIQUE) : un relancement manuel ne remplace pas vos
 # modifications ulterieures.
+#
+# v2 : le checkout de l'arbre de reference EXCLUT le dossier .github de l'amont
+# (sinon le commit du bot embarque les fichiers de workflow de l'amont et
+# GitHub rejette le push faute de permission 'workflows'), et node_modules est
+# retire avant la publication.
 
 on:
   push:
@@ -44,7 +49,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --depth=1 https://github.com/Gowaru/gowaru-nuvio-providers.git 05c55af210a6a10749de9283a5de8b6dcdc25d29
-          git checkout 05c55af210a6a10749de9283a5de8b6dcdc25d29 -- .
+          git checkout 05c55af210a6a10749de9283a5de8b6dcdc25d29 -- . ':!.github'
 
       - name: Appliquer la mise a jour Webflix
         if: steps.gate.outputs.skip != 'true'
@@ -86,6 +91,8 @@ jobs:
             exit 1
           fi
           date -u +%Y-%m-%dT%H:%M:%SZ > .webflix-life/APPLIQUE
-          git add -A -f
+          rm -rf node_modules
+          git add -A
+          git add -f providers/webflix.js
           git commit -m "fix(webflix): domaine webflix.life, embeds HLS VF/VOSTFR et garde d'identite"
           git push origin HEAD:main
