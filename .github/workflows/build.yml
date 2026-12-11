@@ -37,11 +37,22 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          
+          # On force la récupération de la dernière version du dépôt distant
+          git fetch origin main
+          git reset --hard origin/main
+          
+          # On relance le build sur la version fraîche
+          npm run build
+          
+          # On ajoute les fichiers compilés
           git add providers/
+          
+          # On vérifie s'il y a des changements avant de commit
           if git diff --staged --quiet; then
             echo "Aucun changement dans providers/"
           else
             git commit -m "chore(build): rebuild providers [skip ci]"
-            git pull --rebase origin main
-            git push
+            # On force le push pour écraser l'ancien commit en conflit
+            git push origin main --force
           fi
