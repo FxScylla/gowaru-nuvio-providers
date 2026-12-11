@@ -1,6 +1,6 @@
 /**
  * neko-sama - Built from src/neko-sama/
- * Generated: 2026-12-11T18:05:25.415325366Z
+ * Generated: 2026-12-11T18:16:07.027967007Z
  */
 var __provider = (() => {
   var __create = Object.create;
@@ -2294,7 +2294,7 @@ var __provider = (() => {
       MAX_SAFE_FETCH_BODY_BYTES = 1024 * 1024;
       RUNTIME_TRUNCATION_SUFFIX = "\n...[truncated]";
       SILENT_TRUNCATION_MIN_CHARS = 700 * 1024;
-      BUILD_HASH = true ? "312df035" : "dev";
+      BUILD_HASH = true ? "810b00f9" : "dev";
       HAS_NATIVE_CRYPTO = typeof crypto !== "undefined" && typeof crypto.subtle !== "undefined" && typeof TextEncoder !== "undefined" && typeof TextDecoder !== "undefined";
       _nodeCrypto = null;
       try {
