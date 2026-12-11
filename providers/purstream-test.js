@@ -1,6 +1,6 @@
 /**
  * purstream-test - Built from src/purstream-test/
- * Generated: 2026-12-11T17:58:49.416929369Z
+ * Generated: 2026-12-11T18:01:09.120069082Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -32,42 +32,47 @@ var __provider = (() => {
   var require_index = __commonJS({
     "src/purstream-test/index.js"(exports, module) {
       var SITE = "https://purstream.eat";
-      function getStreams() {
+      function getStreams(tmdbId, mediaType) {
         return __async(this, null, function* () {
           const resultats = [];
-          function test(label, url) {
-            return __async(this, null, function* () {
-              try {
-                const res = yield fetch(url, {
-                  headers: {
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                    "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"
-                  }
-                });
-                const texte = yield res.text();
-                const m = texte.match(/<title>([^<]*)<\/title>/i);
-                const titre = m ? m[1].slice(0, 50) : "(pas de title)";
-                resultats.push({
-                  url: `https://example.com/${label}.txt`,
-                  title: `[${label}] CODE=${res.status} LEN=${texte.length} TITLE="${titre}" DEBUT=${texte.slice(0, 150).replace(/\s+/g, " ")}`,
-                  name: "Test PurStream",
-                  quality: "unknown",
-                  isDirect: true
-                });
-              } catch (e) {
-                resultats.push({
-                  url: `https://example.com/${label}-err.txt`,
-                  title: `[${label}] ERREUR=${String(e).slice(0, 120)}`,
-                  name: "Test PurStream",
-                  quality: "unknown",
-                  isDirect: true
-                });
-              }
-            });
+          const urlsATester = [
+            { label: "API_SEARCH_1", url: `${SITE}/api/search?q=matrix` },
+            { label: "API_SEARCH_2", url: `${SITE}/api/movies/search?q=matrix` },
+            { label: "API_TMDB", url: `${SITE}/api/tmdb/${tmdbId || 603}?type=${mediaType || "movie"}` },
+            { label: "SEARCH_HTML", url: `${SITE}/search?q=matrix` },
+            { label: "SEARCH_HTML_2", url: `${SITE}/?s=matrix` }
+          ];
+          for (const item of urlsATester) {
+            try {
+              const res = yield fetch(item.url, {
+                headers: {
+                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                  "Accept": "application/json, text/html, */*",
+                  "Referer": SITE + "/"
+                }
+              });
+              const texte = yield res.text();
+              let type = "INCONNU";
+              if (texte.trim().startsWith("{")) type = "JSON";
+              else if (texte.trim().startsWith("<")) type = "HTML";
+              const extrait = texte.slice(0, 150).replace(/\s+/g, " ");
+              resultats.push({
+                url: `https://example.com/${item.label}.txt`,
+                title: `[${item.label}] CODE=${res.status} | TYPE=${type} | LEN=${texte.length} | DEBUT=${extrait}`,
+                name: "Test PurStream",
+                quality: "unknown",
+                isDirect: true
+              });
+            } catch (e) {
+              resultats.push({
+                url: `https://example.com/${item.label}-err.txt`,
+                title: `[${item.label}] ERREUR=${String(e).slice(0, 100)}`,
+                name: "Test PurStream",
+                quality: "unknown",
+                isDirect: true
+              });
+            }
           }
-          yield test("HOME", SITE + "/");
-          yield test("SEARCH", SITE + "/?s=test");
           return resultats;
         });
       }
