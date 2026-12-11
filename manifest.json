@@ -893,7 +893,7 @@
       "disabledPlatforms": [],
       "supportsExternalPlayer": false
     },
-    {
+        {
       "id": "moviebox",
       "name": "MovieBox",
       "description": "Films et séries en VF, VOSTFR et VA sur moviebox01.com (catalogue FR, pistes audio multiples, MP4 1080p).",
@@ -912,6 +912,29 @@
       "formats": [
         "mp4",
         "m3u8"
+      ],
+      "limited": false,
+      "disabledPlatforms": [],
+      "supportsExternalPlayer": false
+    },
+    {
+      "id": "purstream-test",
+      "name": "Test PurStream",
+      "description": "Provider de diagnostic — affiche le code HTTP et le début du HTML renvoyé par purstream.eat.",
+      "version": "0.0.1",
+      "author": "Gowaru",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/purstream-test.js",
+      "enabled": true,
+      "logo": "https://purstream.eat/favicon.ico",
+      "contentLanguage": [
+        "fr"
+      ],
+      "formats": [
+        "mp4"
       ],
       "limited": false,
       "disabledPlatforms": [],
