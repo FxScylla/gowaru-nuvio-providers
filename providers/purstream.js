@@ -1,6 +1,6 @@
 /**
  * purstream - Built from src/purstream/
- * Generated: 2026-12-11T18:37:15.639235611Z
+ * Generated: 2026-12-11T18:42:11.369531315Z
  */
 var __provider = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -31,73 +31,25 @@ var __provider = (() => {
   // src/purstream/index.js
   var require_index = __commonJS({
     "src/purstream/index.js"(exports, module) {
-      var API_BASE = "https://api.purstream.eat/api/v1";
-      var SITE = "https://purstream.eat";
-      var TMDB_API_KEY = "439c478a771f35c5ea0e6d5598d7b60b";
-      function getTitleFromTmdb(tmdbId, mediaType) {
+      function getStreams() {
         return __async(this, null, function* () {
+          var _a, _b, _c, _d, _e, _f;
           try {
-            const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=fr-FR`;
-            const res = yield fetch(url);
-            const json = yield res.json();
-            return json.title || json.name || json.original_title || json.original_name;
-          } catch (e) {
-            return null;
-          }
-        });
-      }
-      function searchPurstream(query, mediaType) {
-        return __async(this, null, function* () {
-          var _a, _b;
-          try {
-            const url = `${API_BASE}/search-bar/search/?q=${encodeURIComponent(query)}`;
-            const res = yield fetch(url, {
+            const res = yield fetch("https://api.purstream.eat/api/v1/search-bar/search/?q=Matrix", {
               headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
             });
             const json = yield res.json();
-            const key = mediaType === "tv" ? "series" : "movies";
-            const items = (_b = (_a = json.data) == null ? void 0 : _a[key]) == null ? void 0 : _b.items;
-            if (items && items.length > 0) {
-              return items[0].id;
-            }
+            const movies = ((_c = (_b = (_a = json.data) == null ? void 0 : _a.items) == null ? void 0 : _b.movies) == null ? void 0 : _c.items) || [];
+            return [{
+              url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+              title: `Trouv\xE9: ${movies.length} films. Premier ID: ${(_d = movies[0]) == null ? void 0 : _d.id} | Titre: ${((_e = movies[0]) == null ? void 0 : _e.title) || ((_f = movies[0]) == null ? void 0 : _f.name)}`,
+              name: "Diag",
+              quality: "auto",
+              isDirect: true
+            }];
           } catch (e) {
-            console.log("Erreur search:", e);
+            return [{ url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", title: "Erreur: " + e, name: "Diag", quality: "auto", isDirect: true }];
           }
-          return null;
-        });
-      }
-      function getStreamUrl(mediaId) {
-        return __async(this, null, function* () {
-          var _a, _b;
-          try {
-            const url = `${API_BASE}/stream/${mediaId}`;
-            const res = yield fetch(url, {
-              headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
-            });
-            const json = yield res.json();
-            return ((_b = (_a = json.data) == null ? void 0 : _a.items) == null ? void 0 : _b.sources) || [];
-          } catch (e) {
-            console.log("Erreur stream:", e);
-          }
-          return [];
-        });
-      }
-      function getStreams(tmdbId, mediaType, season, episode) {
-        return __async(this, null, function* () {
-          const title = yield getTitleFromTmdb(tmdbId, mediaType);
-          if (!title) return [];
-          const mediaId = yield searchPurstream(title, mediaType);
-          if (!mediaId) return [];
-          const sources = yield getStreamUrl(mediaId);
-          return sources.map((source) => ({
-            url: source.stream_url,
-            title: source.source_name || "PurStream",
-            quality: source.source_name.includes("1080") ? "1080p" : "auto",
-            language: "fr",
-            name: "PurStream",
-            isDirect: true,
-            headers: { "Referer": SITE + "/", "Origin": SITE }
-          }));
         });
       }
       module.exports = { getStreams };

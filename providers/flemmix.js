@@ -1,6 +1,6 @@
 /**
  * flemmix - Built from src/flemmix/
- * Generated: 2026-12-11T18:37:15.124235089Z
+ * Generated: 2026-12-11T18:42:10.794530757Z
  */
 var __provider = (() => {
   var __create = Object.create;
@@ -2291,7 +2291,7 @@ var __provider = (() => {
       MAX_SAFE_FETCH_BODY_BYTES = 1024 * 1024;
       RUNTIME_TRUNCATION_SUFFIX = "\n...[truncated]";
       SILENT_TRUNCATION_MIN_CHARS = 700 * 1024;
-      BUILD_HASH = true ? "17a925ce" : "dev";
+      BUILD_HASH = true ? "6f611cc3" : "dev";
       HAS_NATIVE_CRYPTO = typeof crypto !== "undefined" && typeof crypto.subtle !== "undefined" && typeof TextEncoder !== "undefined" && typeof TextDecoder !== "undefined";
       _nodeCrypto = null;
       try {
