@@ -16,7 +16,7 @@ An optimized collection of French streaming plugins for the **Nuvio** app. This 
 1. Open **Nuvio** > **Settings** > **Content & Discovery** > **Plugins**.
 2. Add the repository URL in the "Repository" section:
    ```text
-   https://raw.githubusercontent.com/FxScylla/gowaru-nuvio-providers/refs/heads/main/
+   https://raw.githubusercontent.com/FxScylla/scylla-nuvio-providers/refs/heads/main/
    ```
 3. Refresh, then enable the plugins you want.
 
