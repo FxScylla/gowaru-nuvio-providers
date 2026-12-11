@@ -1,0 +1,95 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index f27f52c..47e4a77 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -151,6 +151,17 @@ Keep responses concise and to the point in French - unless the user asks otherwi
+   **Coverage by other providers**: 0-stream pages (deleted uqload files / sibnet-only) are already covered by the bundle — 2026-11 measurement on 11 Vostfree 0-stream pages (sitemap sample): `aniverse` 11/11, `voiranime` 10/11, `mugiwarastream` 6/11, `animoflix` 6/11, `fullanime` 5/11, `anime-sama` 4/11. Do not look for a new host for these cases: nothing to add on the Vostfree side.
+   No other fallback host exists on the site: when uqload, sibnet and mail2 are dead for an episode, the 0 streams is real. Datacenter measurement (sibnet 403): 6/13 pages resolved via uqload; the remaining 0 are sibnet-only (OK residential) or deleted uqload files.
+ 
++### webflix (`webflix.life`, diag 2026-12)
++- **Domain moved from `webflix.art` to `webflix.life`** (same API shape). `SITE.BASE_URL` in `src/webflix/config.js` is the only place that feeds the API URLs and the `Origin`/`Referer` headers: rebuild with `node build.js --minify webflix`.
++- **Chain 1 — FastFlux direct MP4 (fast path)**: `GET /api/fastflux?type=movie&tmdb_id={id}` → `{success:true, available:true, data:{url, size, language:'VF', quality:'Unknown', title, year}}`. Episodes: `GET /api/series-season-discovery?tmdb_id={id}` → map keyed `"{s}-{e}"` (1 request = all episodes), completed by `/api/fastflux?type=episode&…&season=&episode=`.
++- **CDN hotlink rule**: the MP4 hosts (`pro1.goliath.website`, `pro4.logistilla.website`) answer only with `Referer: https://webflix.life/` exactly. `cdn.fastflux.xyz` is dead → same path rewritten to the live CDN (`reviveDirect`). HEAD probe p50 ≈ 1.2 s, 0 dead file measured (34/34) → the probe stays (1 HEAD).
++- **Ids are real TMDB ids** (96/96 FastFlux titles agree with TMDB, 22/22 series) → no title guard on the direct file.
++- **Chain 2 — nexus embeds (HLS, public, no cookie/captcha)**: `GET /api/player-embed/nexus-path?kind=movie|serie&tmdbId=&lang=vf|vostfr[&season=&episode=]` → `{url:"/api/v/n/<token>"}` → 302 to the `api.moviez.ac` player page (`<title>` = title of the content actually served, `window.P2.t` = 15-min token) → `POST api.moviez.ac/api/v2/stream {t}` → `{hls, duration, expires}`. VF and VOSTFR are two requests; for movies they often resolve to the same URL (one `[VF]` stream kept by `finalize`). Coverage: 47/47 sampled episodes in both languages, only 10/50 catalogue movies.
++- **Identity guard (nexus)**: the upstream answers by TMDB number, never by title → for a movie missing from its catalog it serves **S1E1 of the TV show with the same TMDB id** (3/35 sampled low ids: film 1736 « Shoppen » → « Les Sauvages S1E1 », 20 min). `nexusServesOther` drops the embed when the player page `<title>` carries an episode marker for a movie (or another `S<n>E<m>` than requested for a series), when the duration is < 35 % of the TMDB runtime, or when its title shares < 50 % of its words with the TMDB titles (`_metadata.runtime` added by `getTmdbTitles`). With the marker present, the second language is skipped.
++- **Chain 3 — fiches (last resort)**: `/api/search?q=&page=1&limit=5` mixes TMDB results (no slug) with site results (keep `s`) → `/api/movies?slug=` / `/api/series?slug=` → `player5` (direct, revived) + `player2` uqload. `DEAD_HOSTS` = kakaflix, dood, streamtape, dsvplay, frembed.
++- **Dead / gated as of 2026-12** (not a parsing bug): Zenix `fluxora.sbs` = Turnstile on every embed; `frembed.best` NXDOMAIN; `dsvplay.com` SERVFAIL; `kakaflix.lol` hangs; vidzy/multiup unresolved. uqload is the only fiche embed that resolves (`resolveStream`).
++- **Cost**: 1–2.5 s for a FastFlux movie (1 GET + 1 HEAD), ~4 s for an anime with its VOSTFR embed, 4–9 s when everything falls through to the fiches. Hard budget 40 s (`BUDGET_MS`), provider timeout 45 s.
++
+ ## Platforms — facts verified in the app source (2026-11)
+ Differences worth knowing before optimizing a provider (sources: `zonetest/NuvioTV`, `zonetest/NuvioMobile`):
+ 
+diff --git a/README.md b/README.md
+index 8783a37..ef7702c 100644
+--- a/README.md
++++ b/README.md
+@@ -70,7 +70,7 @@ This bundle ships **37 providers** covering the French streaming landscape — a
+ | 33 | **Papadustream** | 🎬📺 | FR / EN | M3U8 | ✅ | ✅ | 1.1.2 |
+ | 34 | **StreamZo** | 🎬📺 | VF / VOSTFR | M3U8 | ✅ | ✅ | 1.0.7 |
+ | 35 | **Voirdrama** | 🎬📺 | VF / VOSTFR | MP4, M3U8 | ✅ | ✅ | 0.0.4 |
+-| 36 | **Webflix** ⚙️ | 🎬📺 | VF / VOSTFR | MP4, M3U8 | ✅ | ✅ | 0.1.4 |
++| 36 | **Webflix** ⚙️ | 🎬📺 | VF / VOSTFR | MP4, M3U8 | ✅ | ✅ | 0.2.0 |
+ | 37 | **Wookafr** | 🎬📺 | VF / VOSTFR | MP4, M3U8 | ✅ | ✅ | 1.0.15 |
+ 
+ > **Legend:**
+diff --git a/manifest.json b/manifest.json
+index 4bfe285..e19cbee 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -871,8 +871,8 @@
+     {
+       "id": "webflix",
+       "name": "Webflix",
+-      "description": "Films et séries VF/VOSTFR via webflix.art (MP4 directs FastFlux + lecteurs Frembed/Zenix).",
+-      "version": "0.1.4",
++      "description": "Films et séries VF/VOSTFR via webflix.life (MP4 directs FastFlux + embeds HLS VF/VOSTFR).",
++      "version": "0.2.0",
+       "hasSettings": true,
+       "author": "Gowaru",
+       "supportedTypes": [
+@@ -881,7 +881,7 @@
+       ],
+       "filename": "providers/webflix.js",
+       "enabled": true,
+-      "logo": "https://webflix.art/favicon.ico",
++      "logo": "https://webflix.life/Webflix.png",
+       "contentLanguage": [
+         "fr"
+       ],
+diff --git a/src/utils/metadata.js b/src/utils/metadata.js
+index 8976758..6db3b2b 100644
+--- a/src/utils/metadata.js
++++ b/src/utils/metadata.js
+@@ -394,15 +394,22 @@ async function getTMDBTitlesById(tmdbId, mediaType, opts = {}) {
+ 
+             // Extraire les métadonnées depuis la même réponse (aucun fetch supplémentaire)
+             if (data) {
+-                const dateStr = type === 'movie' ? data.release_date : data.first_air_date;
+-                const year = dateStr && dateStr.length >= 4 && /^\d{4}/.test(dateStr) ? parseInt(dateStr.substring(0, 4), 10) : null;
+-
+-                metadata = {
+-                    isAnime: data.original_language === 'ja' || (data.genres || []).some(g => g.id === 16),
+-                    name: data.name || data.title || '',
+-                    originalLanguage: data.original_language || '',
+-                    year: year
+-                };
++            const dateStr = type === 'movie' ? data.release_date : data.first_air_date;
++            const year = dateStr && dateStr.length >= 4 && /^\d{4}/.test(dateStr) ? parseInt(dateStr.substring(0, 4), 10) : null;
++
++            metadata = {
++                isAnime: data.original_language === 'ja' || (data.genres || []).some(g => g.id === 16),
++                name: data.name || data.title || '',
++                originalLanguage: data.original_language || '',
++                year: year
++            };
++
++            // Durée du film en minutes : permet aux providers de contrôler qu'un
++            // fichier vidéo correspond bien au film demandé (garde anti-collision d'id).
++            if (type === 'movie' && typeof data.runtime === 'number' && data.runtime > 0) {
++                metadata.runtime = data.runtime;
++            }
++
+ 
+                 // Comptage d'épisodes par saison (utile pour les providers dont les
+                 // séries ont des saisons regroupées, ex: waveanime format 'kai')
