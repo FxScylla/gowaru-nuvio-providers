@@ -1,6 +1,6 @@
 /**
  * animesultra - Built from src/animesultra/
- * Generated: 2026-12-11T18:42:10.535530492Z
+ * Generated: 2026-12-11T18:47:59.925879894Z
  */
 var __provider = (() => {
   var __create = Object.create;
@@ -14087,7 +14087,7 @@ var __provider = (() => {
       MAX_SAFE_FETCH_BODY_BYTES = 1024 * 1024;
       RUNTIME_TRUNCATION_SUFFIX = "\n...[truncated]";
       SILENT_TRUNCATION_MIN_CHARS = 700 * 1024;
-      BUILD_HASH = true ? "6f611cc3" : "dev";
+      BUILD_HASH = true ? "127f8b87" : "dev";
       HAS_NATIVE_CRYPTO = typeof crypto !== "undefined" && typeof crypto.subtle !== "undefined" && typeof TextEncoder !== "undefined" && typeof TextDecoder !== "undefined";
       _nodeCrypto = null;
       try {
