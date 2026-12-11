@@ -1,40 +1,52 @@
 const SITE = "https://purstream.eat";
 
-async function getStreams() {
+async function getStreams(tmdbId, mediaType) {
   const resultats = [];
+  // On teste plusieurs endpoints d'API classiques
+  const urlsATester = [
+    { label: "API_SEARCH_1", url: `${SITE}/api/search?q=matrix` },
+    { label: "API_SEARCH_2", url: `${SITE}/api/movies/search?q=matrix` },
+    { label: "API_TMDB", url: `${SITE}/api/tmdb/${tmdbId || 603}?type=${mediaType || 'movie'}` },
+    { label: "SEARCH_HTML", url: `${SITE}/search?q=matrix` },
+    { label: "SEARCH_HTML_2", url: `${SITE}/?s=matrix` }
+  ];
 
-  async function test(label, url) {
+  for (const item of urlsATester) {
     try {
-      const res = await fetch(url, {
+      const res = await fetch(item.url, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+          "Accept": "application/json, text/html, */*",
+          "Referer": SITE + "/"
         },
       });
       const texte = await res.text();
-      const m = texte.match(/<title>([^<]*)<\/title>/i);
-      const titre = m ? m[1].slice(0, 50) : "(pas de title)";
+      
+      // On regarde si c'est du JSON ou du HTML
+      let type = "INCONNU";
+      if (texte.trim().startsWith("{")) type = "JSON";
+      else if (texte.trim().startsWith("<")) type = "HTML";
+
+      // On extrait un petit bout du début pour voir la structure
+      const extrait = texte.slice(0, 150).replace(/\s+/g, " ");
+
       resultats.push({
-        url: `https://example.com/${label}.txt`,
-        title: `[${label}] CODE=${res.status} LEN=${texte.length} TITLE="${titre}" DEBUT=${texte.slice(0, 150).replace(/\s+/g, " ")}`,
+        url: `https://example.com/${item.label}.txt`,
+        title: `[${item.label}] CODE=${res.status} | TYPE=${type} | LEN=${texte.length} | DEBUT=${extrait}`,
         name: "Test PurStream",
         quality: "unknown",
         isDirect: true,
       });
     } catch (e) {
       resultats.push({
-        url: `https://example.com/${label}-err.txt`,
-        title: `[${label}] ERREUR=${String(e).slice(0, 120)}`,
+        url: `https://example.com/${item.label}-err.txt`,
+        title: `[${item.label}] ERREUR=${String(e).slice(0, 100)}`,
         name: "Test PurStream",
         quality: "unknown",
         isDirect: true,
       });
     }
   }
-
-  await test("HOME", SITE + "/");
-  await test("SEARCH", SITE + "/?s=test");
 
   return resultats;
 }
