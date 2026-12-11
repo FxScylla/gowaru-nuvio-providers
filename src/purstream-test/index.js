@@ -1,44 +1,42 @@
 const SITE = "https://purstream.eat";
 
 async function getStreams() {
-  let resultat = "pas de reponse";
+  const resultats = [];
 
-  try {
-    const res = await fetch(SITE, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
-      },
-    });
-    const texte = await res.text();
-
-    // Indices utiles
-    const lower = texte.toLowerCase();
-    const indices = [];
-    if (lower.includes("cloudflare")) indices.push("CLOUDFLARE");
-    if (lower.includes("just a moment")) indices.push("CHALLENGE");
-    if (lower.includes("redirect")) indices.push("REDIRECT");
-    if (lower.includes("location.href")) indices.push("JS_REDIRECT");
-    if (lower.includes("http-equiv=\"refresh\"")) indices.push("META_REFRESH");
-    if (lower.includes("purstream")) indices.push("PURSTREAM_OK");
-    if (lower.includes("<title>")) {
+  async function test(label, url) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+        },
+      });
+      const texte = await res.text();
       const m = texte.match(/<title>([^<]*)<\/title>/i);
-      if (m) indices.push("TITLE=" + m[1].slice(0, 40));
+      const titre = m ? m[1].slice(0, 50) : "(pas de title)";
+      resultats.push({
+        url: `https://example.com/${label}.txt`,
+        title: `[${label}] CODE=${res.status} LEN=${texte.length} TITLE="${titre}" DEBUT=${texte.slice(0, 150).replace(/\s+/g, " ")}`,
+        name: "Test PurStream",
+        quality: "unknown",
+        isDirect: true,
+      });
+    } catch (e) {
+      resultats.push({
+        url: `https://example.com/${label}-err.txt`,
+        title: `[${label}] ERREUR=${String(e).slice(0, 120)}`,
+        name: "Test PurStream",
+        quality: "unknown",
+        isDirect: true,
+      });
     }
-
-    resultat = `CODE=${res.status} | LEN=${texte.length} | INDICES=${indices.join(",") || "aucun"} | DEBUT=${texte.slice(0, 200).replace(/\s+/g, " ")}`;
-  } catch (e) {
-    resultat = `ERREUR=${String(e).slice(0, 150)}`;
   }
 
-  return [{
-    url: "https://example.com/test.txt",
-    title: resultat,
-    name: "Test PurStream",
-    quality: "unknown",
-    isDirect: true,
-  }];
+  await test("HOME", SITE + "/");
+  await test("SEARCH", SITE + "/?s=test");
+
+  return resultats;
 }
 
 module.exports = { getStreams };
