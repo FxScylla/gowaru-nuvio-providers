@@ -180,4 +180,4 @@ npm run serve
 Distributed under the **GPL-3.0** license — see the [LICENSE](LICENSE) file.
 
 ---
-*Maintained by Gowaru.*
+*Maintained by Scylla.*
