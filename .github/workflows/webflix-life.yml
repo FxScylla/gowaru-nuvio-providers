@@ -1,0 +1,91 @@
+name: Webflix life (overlay)
+
+# Depot prive. Le contenu de reference (Gowaru/gowaru-nuvio-providers, commit
+# 05c55af210a6a10749de9283a5de8b6dcdc25d29, GPL-3.0) est amene ici, puis la mise
+# a jour du provider Webflix rangee dans .webflix-life/ est appliquee et le
+# bundle providers/webflix.js reconstruit. L'operation ne s'execute qu'une fois
+# (marqueur .webflix-life/APPLIQUE) : un relancement manuel ne remplace pas vos
+# modifications ulterieures.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: webflix-life-overlay
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Appliquer la mise a jour Webflix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Deja applique ?
+        id: gate
+        run: |
+          if [ -f .webflix-life/APPLIQUE ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "mise a jour deja appliquee : rien a faire"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Amener l'arbre de reference (commit 05c55af)
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 https://github.com/Gowaru/gowaru-nuvio-providers.git 05c55af210a6a10749de9283a5de8b6dcdc25d29
+          git checkout 05c55af210a6a10749de9283a5de8b6dcdc25d29 -- .
+
+      - name: Appliquer la mise a jour Webflix
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          set -e
+          test -f .webflix-life/overlay/READY
+          cp .webflix-life/overlay/config.js src/webflix/config.js
+          cp .webflix-life/overlay/http.js src/webflix/http.js
+          cat .webflix-life/overlay/extractor.1.js .webflix-life/overlay/extractor.2.js > src/webflix/extractor.js
+          git apply --check .webflix-life/source.patch
+          git apply .webflix-life/source.patch
+
+      - name: Node.js
+        if: steps.gate.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Construire le bundle
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          set -e
+          npm ci --no-audit --no-fund
+          node build.js --minify webflix
+
+      - name: Verifier le bundle et publier
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          set -e
+          if grep -q "webflix\.art" providers/webflix.js; then
+            echo "ancien domaine encore present dans le bundle"
+            exit 1
+          fi
+          H=$(tail -n +5 providers/webflix.js | sed -E 's/"[0-9a-f]{8}"/"BH"/g' | sha256sum | cut -d' ' -f1)
+          echo "empreinte normalisee du bundle : $H"
+          if [ "$H" != "6bf33991ff410f63bbcc656e491db78ef7d9fcb56b15a206658f34aa91e0d537" ]; then
+            echo "le bundle construit differe de la version testee"
+            exit 1
+          fi
+          date -u +%Y-%m-%dT%H:%M:%SZ > .webflix-life/APPLIQUE
+          git add -A -f
+          git commit -m "fix(webflix): domaine webflix.life, embeds HLS VF/VOSTFR et garde d'identite"
+          git push origin HEAD:main
