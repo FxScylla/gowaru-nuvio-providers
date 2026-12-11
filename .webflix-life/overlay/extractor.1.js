@@ -325,7 +325,7 @@ const HTML_ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
 const EPISODE_MARKER = /\bS(\d{1,3})E(\d{1,4})\b/i;
 
 function decodeEntities(text) {
-  return String(text || '').replace(/&(#[x0-9a-f]+|[a-z]+);/gi, (whole, ent) => {
+  return String(text || '').replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (whole, ent) => {
     const e = ent.toLowerCase();
     if (e[0] === '#') {
       const cp = e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
