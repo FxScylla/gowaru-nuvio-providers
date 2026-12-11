@@ -917,25 +917,18 @@
       "disabledPlatforms": [],
       "supportsExternalPlayer": false
     },
-    {
-      "id": "purstream-test",
-      "name": "Test PurStream",
-      "description": "Provider de diagnostic — affiche le code HTTP et le début du HTML renvoyé par purstream.eat.",
-      "version": "0.0.1",
+        {
+      "id": "purstream",
+      "name": "PurStream",
+      "description": "Films et séries en VF/VOSTFR via l'API de PurStream.",
+      "version": "1.0.0",
       "author": "Gowaru",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/purstream-test.js",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/purstream.js",
       "enabled": true,
       "logo": "https://purstream.eat/favicon.ico",
-      "contentLanguage": [
-        "fr"
-      ],
-      "formats": [
-        "mp4"
-      ],
+      "contentLanguage": ["fr"],
+      "formats": ["m3u8"],
       "limited": false,
       "disabledPlatforms": [],
       "supportsExternalPlayer": false
